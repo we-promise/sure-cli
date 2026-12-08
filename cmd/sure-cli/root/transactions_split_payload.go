@@ -8,27 +8,27 @@ import (
 	"io"
 	"math/big"
 	"os"
-	"regexp"
+
+	"github.com/we-promise/sure-cli/internal/models"
 )
 
 func readTransactionSplitInput(o transactionSplitOpts, stdin io.Reader) ([]byte, error) {
 	switch {
 	case o.Splits != "" && o.SplitsFile != "":
-		return nil, errors.New("provide only one of splits or splits-file")
+		return nil, errors.New("provide only one of --splits or --splits-file")
 	case o.Splits != "":
 		return []byte(o.Splits), nil
 	case o.SplitsFile == "-":
 		return io.ReadAll(stdin)
 	case o.SplitsFile != "":
+		if _, err := regularFile("splits-file", o.SplitsFile); err != nil {
+			return nil, err
+		}
 		return os.ReadFile(o.SplitsFile)
 	default:
-		return nil, errors.New("splits or splits-file is required")
+		return nil, errors.New("--splits or --splits-file is required")
 	}
 }
-
-// Amounts stay as the text the caller wrote. The server stores four decimal
-// places and requires an exact sum, so a float round trip would break it.
-var transactionSplitAmountRe = regexp.MustCompile(`^-?\d+(\.\d+)?$`)
 
 var transactionSplitInputKeys = map[string]bool{
 	"amount": true, "amount_decimal": true, "name": true,
@@ -147,7 +147,8 @@ func buildTransactionSplitChild(child map[string]any) (map[string]any, error) {
 	return split, nil
 }
 
-// show's "amount" is display-formatted ("$60.00"); amount_decimal is exact.
+// Amounts stay as the text the caller wrote: the server needs an exact sum,
+// which a float round trip would break. show's "amount" is display-formatted ("$60.00"); amount_decimal is exact.
 // When both are plain numbers and differ, either could be the edit, so refuse
 // rather than guess.
 func transactionSplitChildAmount(child map[string]any) (string, error) {
@@ -162,14 +163,19 @@ func transactionSplitChildAmount(child map[string]any) (string, error) {
 		value = shownValue
 	} else if hasAmount {
 		shown, exact := transactionSplitAmountText(shownValue), transactionSplitAmountText(exactValue)
-		if transactionSplitAmountRe.MatchString(shown) && transactionSplitAmountRe.MatchString(exact) && !transactionSplitSameDecimal(shown, exact) {
+		if models.IsDecimal(shown) && models.IsDecimal(exact) && !transactionSplitSameDecimal(shown, exact) {
 			return "", fmt.Errorf("amount (%s) and amount_decimal (%s) disagree; edit amount_decimal, or remove it to use amount", shown, exact)
 		}
 	}
 
 	amount := transactionSplitAmountText(value)
-	if !transactionSplitAmountRe.MatchString(amount) {
+	if !models.IsDecimal(amount) {
 		return "", fmt.Errorf("amount must be a plain decimal such as \"12.50\", got %v", value)
+	}
+	// Sure rounds each child to 4 decimals before checking the sum, so a
+	// fifth would surface there as a sum error.
+	if err := moneyColumn.check("amount", amount); err != nil {
+		return "", err
 	}
 	return amount, nil
 }

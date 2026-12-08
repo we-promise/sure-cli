@@ -178,7 +178,7 @@ func validateMerchantsImportFile(file string) error {
 	if !strings.EqualFold(filepath.Ext(file), ".csv") {
 		return fmt.Errorf("--file must be a .csv file, got %q", filepath.Base(file))
 	}
-	_, err := regularFile(file)
+	_, err := regularFile("file", file)
 	return err
 }
 

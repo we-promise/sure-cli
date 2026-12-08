@@ -126,6 +126,7 @@ The `heuristics.*` config keys are no longer read.
 - `security-prices create`.
 - `trades create`: every Sure trade type, with `--amount`, `--fee` and `--transfer-account-id`.
 - `transactions create`: `--category-id`, `--merchant-id`, `--tag-id`, `--external-id`, `--source`, `--user-modified`. `transactions update`: `--merchant-id`, `--tag-id`, `--clear-tags`, `--user-modified`.
+- `transactions split show`, `create`, `update` and `delete`. Children are a JSON array from `--splits` or `--splits-file`; `update` accepts the output of `split show`.
 - `imports create --rows-to-skip`.
 - `version --server`.
 - The global `--timeout` flag and `timeout` config key.

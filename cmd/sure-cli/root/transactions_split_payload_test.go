@@ -142,14 +142,23 @@ func TestReadTransactionSplitInput(t *testing.T) {
 		}
 	}
 
-	if _, err := readTransactionSplitInput(transactionSplitOpts{}, stdin); err == nil {
-		t.Error("expected an error when neither source is given")
+	// A device or FIFO would read forever or block, so only regular files.
+	rejects := []struct {
+		name string
+		opts transactionSplitOpts
+		want string
+	}{
+		{"neither", transactionSplitOpts{}, "--splits or --splits-file is required"},
+		{"both", transactionSplitOpts{Splits: "x", SplitsFile: file}, "provide only one of --splits or --splits-file"},
+		{"missing file", transactionSplitOpts{SplitsFile: filepath.Join(t.TempDir(), "missing.json")}, "--splits-file not accessible"},
+		{"device", transactionSplitOpts{SplitsFile: os.DevNull}, "--splits-file must be a regular file"},
+		{"directory", transactionSplitOpts{SplitsFile: t.TempDir()}, "--splits-file must be a regular file"},
 	}
-	if _, err := readTransactionSplitInput(transactionSplitOpts{Splits: "x", SplitsFile: file}, stdin); err == nil {
-		t.Error("expected an error when both sources are given")
-	}
-	if _, err := readTransactionSplitInput(transactionSplitOpts{SplitsFile: filepath.Join(t.TempDir(), "missing.json")}, stdin); err == nil {
-		t.Error("expected an error for a missing file")
+	for _, c := range rejects {
+		_, err := readTransactionSplitInput(c.opts, stdin)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
 	}
 }
 
@@ -168,6 +177,12 @@ func TestTransactionSplitChildAmount(t *testing.T) {
 		{"bare number", `{"amount": 49.9951}`, "49.9951", ""},
 		{"neither", `{"name": "x"}`, "", "amount is required"},
 		{"display only", `{"amount": "$60.00"}`, "", "plain decimal"},
+		{"four decimals", `{"amount": "0.1234"}`, "0.1234", ""},
+		{"trailing zeros past four", `{"amount": "0.123400"}`, "0.123400", ""},
+		{"five decimals", `{"amount": "33.33335"}`, "", "more than 4 decimal places"},
+		{"five decimals in amount_decimal", `{"amount": "$33.33", "amount_decimal": "33.33335"}`, "", "more than 4 decimal places"},
+		{"fifteen integer digits", `{"amount": "999999999999999"}`, "999999999999999", ""},
+		{"sixteen integer digits", `{"amount": "1000000000000000"}`, "", "more than 15 digits"},
 	}
 	for _, c := range cases {
 		got, err := transactionSplitChildAmount(decodeChild(t, c.child))

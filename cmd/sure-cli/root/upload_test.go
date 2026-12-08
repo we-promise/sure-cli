@@ -47,7 +47,7 @@ func TestUploadDryRunBodyNamesTheFileNotItsContent(t *testing.T) {
 
 func TestRegularFileRejectsDevicesAndDirectories(t *testing.T) {
 	for _, path := range []string{os.DevNull, t.TempDir(), filepath.Join(t.TempDir(), "missing.csv")} {
-		if _, err := regularFile(path); err == nil {
+		if _, err := regularFile("file", path); err == nil {
 			t.Errorf("regularFile(%q) accepted it", path)
 		}
 	}
@@ -55,7 +55,7 @@ func TestRegularFileRejectsDevicesAndDirectories(t *testing.T) {
 	if err := os.WriteFile(path, []byte("abc"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if info, err := regularFile(path); err != nil || info.Size() != 3 {
+	if info, err := regularFile("file", path); err != nil || info.Size() != 3 {
 		t.Errorf("regularFile(regular) = %v, %v", info, err)
 	}
 }
