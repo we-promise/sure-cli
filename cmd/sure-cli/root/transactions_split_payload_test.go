@@ -304,6 +304,8 @@ const transactionSplitFullShowChild = `{
   "currency": "USD", "name": "Groceries", "notes": null, "external_id": null,
   "source": null, "user_modified": true, "classification": "expense",
   "kind": "standard", "excluded": false, "split_parent": false,
+  "investment_activity_label": null, "provider_type": null, "security_id": null,
+  "exchange_rate": null, "amount_currency": "USD",
   "account": {"id": "a1", "name": "Checking", "account_type": "depository"},
   "category": {"id": "cat-1", "name": "Food", "color": "#fff", "icon": "utensils"},
   "merchant": {"id": "m1", "name": "Shop"},

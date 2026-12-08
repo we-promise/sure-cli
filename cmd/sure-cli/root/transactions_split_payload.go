@@ -45,6 +45,9 @@ var transactionSplitShowKeys = map[string]bool{
 	"external_id": true, "source": true, "user_modified": true,
 	"classification": true, "kind": true, "split_parent": true,
 	"account": true, "transfer": true, "created_at": true, "updated_at": true,
+	// Added by we-promise/sure#5048.
+	"investment_activity_label": true, "provider_type": true,
+	"security_id": true, "exchange_rate": true, "amount_currency": true,
 }
 
 // buildTransactionSplitPayload accepts a bare array of children, or the object that
