@@ -129,6 +129,7 @@ The `heuristics.*` config keys are no longer read.
 - `imports create --rows-to-skip`.
 - `version --server`.
 - The global `--timeout` flag and `timeout` config key.
+- Requests send `X-Sure-Client: sure_cli` so Sure can count CLI activity separately in daily API usage.
 
 ### Fixed
 - `export transactions --out-format json --out /dev/stdout` works when the shell redirects stdout to a file: the JSON spool went next to `/dev/stdout`, in `/dev`, and the export failed for a normal user.

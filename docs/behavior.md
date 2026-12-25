@@ -71,6 +71,10 @@ The config lives at `~/.config/sure-cli/config.yaml` (`--config` picks another f
 - Tokens never appear in the output.
 - When two commands refresh at once, the one Sure rejects picks up the tokens the other saved.
 
+## Client identification
+
+The CLI sends `X-Sure-Client: sure_cli` with requests to your Sure server. The header contains only the client name. When [daily usage reporting](https://github.com/we-promise/sure/blob/main/docs/hosting/preview-feedback.md#daily-installation-activity) is enabled, Sure counts successful authenticated CLI activity once per server installation per UTC day.
+
 ## Amounts and totals
 
 **Sign conventions:** Sure stores amounts in the entry convention: positive is an outflow (expense), negative an inflow (income). Its `amount` field is a localized display string rounded to the currency's precision (`"-€2,000.00"`). `analyze`, `propose` and `export` use the CLI convention instead: **income positive, expense negative**.

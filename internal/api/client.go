@@ -42,6 +42,7 @@ func New() *Client {
 	c := resty.New().
 		SetBaseURL(strings.TrimRight(config.APIURL(), "/")).
 		SetHeader("Accept", "application/json").
+		SetHeader("X-Sure-Client", "sure_cli").
 		SetResponseBodyLimit(MaxResponseBytes).
 		SetRetryCount(2).
 		SetRetryWaitTime(1 * time.Second).
