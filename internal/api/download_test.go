@@ -250,6 +250,7 @@ func unavailableServer(t *testing.T, delay time.Duration) (*httptest.Server, *at
 	t.Helper()
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertSureClientHeader(t, r)
 		calls.Add(1)
 		time.Sleep(delay)
 		w.Header().Set("Content-Type", "application/json")

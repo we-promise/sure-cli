@@ -124,6 +124,7 @@ The `heuristics.*` config keys are no longer read.
 - `imports create --rows-to-skip`.
 - `version --server`.
 - The global `--timeout` flag and `timeout` config key.
+- Requests send `X-Sure-Client: sure_cli` so Sure can count CLI activity separately in daily API usage.
 
 ### Fixed
 - A list read across pages fails with `list_changed` when a later page comes back without its pagination block before every counted row was read; the read ended as a success, short of rows.

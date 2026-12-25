@@ -21,6 +21,13 @@ import (
 	errs "github.com/we-promise/sure-cli/internal/errors"
 )
 
+func assertSureClientHeader(t *testing.T, r *http.Request) {
+	t.Helper()
+	if got := r.Header.Values("X-Sure-Client"); len(got) != 1 || got[0] != "sure_cli" {
+		t.Errorf("X-Sure-Client = %q, want exactly one sure_cli", got)
+	}
+}
+
 func TestClient_BearerAuthHeader(t *testing.T) {
 	viper.Reset()
 	viper.Set("api_url", "http://example.invalid")
@@ -30,6 +37,7 @@ func TestClient_BearerAuthHeader(t *testing.T) {
 	_ = config.Init("/tmp/does-not-exist.yaml") // sets defaults
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertSureClientHeader(t, r)
 		if got := r.Header.Get("Authorization"); got != "Bearer tok_123" {
 			t.Fatalf("expected Authorization header, got %q", got)
 		}
@@ -72,6 +80,7 @@ func TestClient_AutoRefresh(t *testing.T) {
 		case "/api/v1/auth/refresh":
 			_, _ = w.Write([]byte(`{"access_token":"tok_new","refresh_token":"ref_new","token_type":"Bearer","expires_in":3600,"created_at":123}`))
 		case "/api/v1/usage":
+			assertSureClientHeader(t, r)
 			if got := r.Header.Get("Authorization"); got != "Bearer tok_new" {
 				t.Fatalf("expected refreshed Authorization header, got %q", got)
 			}
@@ -103,6 +112,7 @@ func TestClient_APIKeyHeader(t *testing.T) {
 	_ = config.Init("/tmp/does-not-exist.yaml")
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertSureClientHeader(t, r)
 		if got := r.Header.Get("X-Api-Key"); got != "key_456" {
 			t.Fatalf("expected X-Api-Key header, got %q", got)
 		}
@@ -128,6 +138,7 @@ func TestClient_PostMultipart(t *testing.T) {
 	_ = config.Init("/tmp/does-not-exist.yaml")
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertSureClientHeader(t, r)
 		// Verify it's a multipart request
 		contentType := r.Header.Get("Content-Type")
 		if !strings.Contains(contentType, "multipart/form-data") {

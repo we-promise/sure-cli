@@ -349,6 +349,11 @@ Sure supports OAuth bearer tokens and API keys.
 - OAuth: `Authorization: Bearer <token>`
 - API key: `X-Api-Key: <key>`
 
+The CLI sends `X-Sure-Client: sure_cli` with requests to your Sure server.
+When [daily usage reporting](https://github.com/we-promise/sure/blob/main/docs/hosting/preview-feedback.md#daily-installation-activity)
+is enabled, Sure counts successful authenticated CLI activity once per server
+installation per UTC day. The header contains only the client name.
+
 ## OAuth login + refresh
 
 ```bash
