@@ -145,7 +145,7 @@ func buildAccountStatementUpload(o accountStatementUploadOpts) (accountStatement
 	if !slices.Contains(accountStatementExtensions, ext) {
 		return accountStatementUpload{}, fmt.Errorf("--file must be one of: %s", strings.Join(accountStatementExtensions, ", "))
 	}
-	info, err := regularFile(o.File)
+	info, err := regularFile("file", o.File)
 	if err != nil {
 		return accountStatementUpload{}, err
 	}
