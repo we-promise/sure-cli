@@ -8,6 +8,7 @@ import (
 	"io"
 	"math/big"
 	"os"
+	"strings"
 
 	"github.com/we-promise/sure-cli/internal/models"
 )
@@ -58,6 +59,9 @@ func buildTransactionSplitPayload(raw []byte) (map[string]any, error) {
 	var parsed any
 	if err := dec.Decode(&parsed); err != nil {
 		return nil, fmt.Errorf("splits is not valid JSON: %w", err)
+	}
+	if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
+		return nil, errors.New("splits must contain a single JSON value with no trailing data")
 	}
 
 	if obj, ok := parsed.(map[string]any); ok {
@@ -203,15 +207,26 @@ func transactionSplitChildMerchantID(child map[string]any) (string, error) {
 func transactionSplitChildRefID(child map[string]any, name string) (id string, explicitNull bool, err error) {
 	key := name + "_id"
 	value, explicit := child[key]
-	if nested, ok := child[name].(map[string]any); ok && !explicit {
-		value = nested["id"]
+	if explicit && value == nil {
+		return "", true, nil
 	}
-	if value == nil {
-		return "", explicit, nil
+	if !explicit {
+		if child[name] == nil {
+			return "", false, nil
+		}
+		nested, ok := child[name].(map[string]any)
+		if !ok {
+			return "", false, fmt.Errorf("%s must be an object with an id (use %s for a plain id)", name, key)
+		}
+		key = name + ".id"
+		value = nested["id"]
 	}
 	id, ok := value.(string)
 	if !ok {
 		return "", false, fmt.Errorf("%s must be a string", key)
+	}
+	if strings.TrimSpace(id) == "" {
+		return "", false, fmt.Errorf("%s must not be blank", key)
 	}
 	return id, false, nil
 }

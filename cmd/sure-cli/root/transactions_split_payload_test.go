@@ -18,7 +18,7 @@ func TestBuildTransactionSplitPayload_Array(t *testing.T) {
 	body, err := buildTransactionSplitPayload([]byte(`[
 		{"amount": "60.00", "name": "Groceries", "category_id": "cat-1", "excluded": true},
 		{"amount": "40.00"}
-	]`))
+	]` + "\n\t"))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -97,6 +97,8 @@ func TestBuildTransactionSplitPayload_Rejects(t *testing.T) {
 		name, in, want string
 	}{
 		{"invalid json", `[{"amount":`, "not valid JSON"},
+		{"trailing garbage", `[{"amount": "1"}] garbage`, "JSON"},
+		{"second document", `[{"amount": "1"}] [{"amount": "2"}]`, "JSON"},
 		{"empty array", `[]`, "non-empty JSON array"},
 		{"not an array", `"x"`, "non-empty JSON array"},
 		{"object without children", `{"amount": "1"}`, "non-empty JSON array"},
@@ -205,10 +207,19 @@ func TestTransactionSplitChildCategoryID(t *testing.T) {
 		{"explicit", `{"category_id": "cat-2"}`, "cat-2", ""},
 		{"copied from show", `{"category": {"id": "cat-1"}}`, "cat-1", ""},
 		{"explicit wins over copied", `{"category_id": "cat-2", "category": {"id": "cat-1"}}`, "cat-2", ""},
+		{"explicit wins over malformed category", `{"category_id": "cat-2", "category": {}}`, "cat-2", ""},
 		{"null clears copied", `{"category_id": null, "category": {"id": "cat-1"}}`, "", ""},
 		{"show with no category", `{"category": null}`, "", ""},
 		{"absent", `{}`, "", ""},
 		{"not a string", `{"category_id": 5}`, "", "category_id must be a string"},
+		{"empty category_id", `{"category_id": ""}`, "", "category_id"},
+		{"whitespace category_id", `{"category_id": " \t"}`, "", "category_id"},
+		{"category not an object", `{"category": "cat-1"}`, "", "category"},
+		{"category without id", `{"category": {"name": "Food"}}`, "", "category"},
+		{"null category id", `{"category": {"id": null}}`, "", "category"},
+		{"numeric category id", `{"category": {"id": 5}}`, "", "category"},
+		{"empty category id", `{"category": {"id": ""}}`, "", "category"},
+		{"whitespace category id", `{"category": {"id": " \t"}}`, "", "category"},
 	}
 	for _, c := range cases {
 		got, err := transactionSplitChildCategoryID(decodeChild(t, c.child))
@@ -258,6 +269,8 @@ func TestBuildTransactionSplitPayload_ForwardsTagsAndMerchant(t *testing.T) {
 			map[string]any{"amount": "1", "merchant_id": "m1", "tag_ids": []string{"t1"}}},
 		{"explicit ids win over copied", `{"id": "c1", "amount_decimal": "1", "merchant": {"id": "m1"}, "merchant_id": "m2", "tags": [{"id": "t1"}], "tag_ids": ["t2"]}`,
 			map[string]any{"amount": "1", "merchant_id": "m2", "tag_ids": []string{"t2"}}},
+		{"explicit wins over malformed merchant", `{"amount": "1", "merchant": {}, "merchant_id": "m2"}`,
+			map[string]any{"amount": "1", "merchant_id": "m2"}},
 		{"empty tag_ids clears copied tags", `{"id": "c1", "amount_decimal": "1", "tags": [{"id": "t1"}], "tag_ids": []}`,
 			map[string]any{"amount": "1"}},
 		{"null tag_ids clears copied tags", `{"id": "c1", "amount_decimal": "1", "tags": [{"id": "t1"}], "tag_ids": null}`,
@@ -283,6 +296,15 @@ func TestBuildTransactionSplitPayload_RejectsBadTagsAndMerchant(t *testing.T) {
 	}{
 		{"merchant_id not a string", `{"amount": "1", "merchant_id": 5}`, "merchant_id must be a string"},
 		{"null merchant_id", `{"amount": "1", "merchant_id": null}`, "merchant_id cannot be null"},
+		{"null merchant_id with copied merchant", `{"amount": "1", "merchant_id": null, "merchant": {"id": "m1"}}`, "merchant_id cannot be null"},
+		{"empty merchant_id", `{"amount": "1", "merchant_id": ""}`, "merchant_id"},
+		{"whitespace merchant_id", `{"amount": "1", "merchant_id": " \t"}`, "merchant_id"},
+		{"merchant not an object", `{"amount": "1", "merchant": "m1"}`, "merchant"},
+		{"merchant without id", `{"amount": "1", "merchant": {"name": "Shop"}}`, "merchant"},
+		{"null merchant id", `{"amount": "1", "merchant": {"id": null}}`, "merchant"},
+		{"numeric merchant id", `{"amount": "1", "merchant": {"id": 5}}`, "merchant"},
+		{"empty merchant id", `{"amount": "1", "merchant": {"id": ""}}`, "merchant"},
+		{"whitespace merchant id", `{"amount": "1", "merchant": {"id": " \t"}}`, "merchant"},
 		{"tag_ids not an array", `{"amount": "1", "tag_ids": "t1"}`, "tag_ids must be an array of tag ids"},
 		{"tag_ids with a non-string", `{"amount": "1", "tag_ids": ["t1", 2]}`, "tag_ids must be an array of tag ids"},
 		{"tags as plain ids", `{"amount": "1", "tags": ["t1"]}`, "use tag_ids"},
