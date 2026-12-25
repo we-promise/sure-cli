@@ -73,15 +73,19 @@ Amounts take the sign of amount_decimal in "split show", or of amount in
 "transactions show": expenses are positive. Not signed_amount_cents, which is
 negative for expenses.
 
-Every child is recreated, keeping amount, name, category, merchant, tags and
-excluded. A child without a merchant takes the parent's.
+A child without a merchant inherits the parent's merchant, if any. The CLI
+rejects "merchant_id": null because Sure cannot clear an inherited merchant.
 
 The output of "split show" can be saved, edited and passed back with
 --splits-file. Edit amount_decimal there: amount is display-formatted, and a
 plain amount that disagrees with amount_decimal is rejected. category_id,
 merchant_id and tag_ids, when added, win over the category, merchant and tags
-that show prints. A child carrying notes is rejected, since Sure does not keep
-them on a recreated child; remove them first.`,
+that show prints. Sure discards child notes, so on a copied child the CLI
+accepts notes only if absent, null or an empty string.
+
+An update replaces every child. Sure does not check whether the split changed
+since you saved it. If someone else edited it, start from fresh "split show"
+output to avoid overwriting their changes.`,
 		Args: cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			raw, err := readTransactionSplitInput(o, os.Stdin)

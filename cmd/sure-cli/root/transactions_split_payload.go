@@ -99,7 +99,7 @@ func buildTransactionSplitChild(child map[string]any) (map[string]any, error) {
 		}
 	}
 
-	if notes, ok := child["notes"].(string); ok && notes != "" {
+	if notes := child["notes"]; notes != nil && notes != "" {
 		return nil, errors.New("has notes, which the split API does not keep on a child and would be lost; remove them from the input to proceed")
 	}
 

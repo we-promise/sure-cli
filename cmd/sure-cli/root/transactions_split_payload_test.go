@@ -247,14 +247,18 @@ func decodeChild(t *testing.T, raw string) map[string]any {
 }
 
 func TestBuildTransactionSplitPayload_RejectsNotes(t *testing.T) {
-	_, err := buildTransactionSplitPayload([]byte(`[{"id": "c1", "amount_decimal": "1", "notes": "receipt", "tags": [{"id": "t1"}]}]`))
-	if err == nil || !strings.Contains(err.Error(), "has notes, which") {
-		t.Errorf("err = %v, want it to refuse notes", err)
+	for _, notes := range []string{`"receipt"`, `" "`, `5`, `false`, `{}`, `[]`} {
+		raw := `[{"id": "c1", "amount_decimal": "1", "notes": ` + notes + `, "tags": [{"id": "t1"}]}]`
+		if _, err := buildTransactionSplitPayload([]byte(raw)); err == nil || !strings.Contains(err.Error(), "split 1: has notes") {
+			t.Errorf("notes = %s: err = %v, want it to refuse notes", notes, err)
+		}
 	}
 
-	// Empty tags and notes, as show prints them for most children, are fine.
-	if _, err := buildTransactionSplitPayload([]byte(`[{"id": "c1", "amount_decimal": "1", "tags": [], "notes": null}]`)); err != nil {
-		t.Errorf("empty tags/notes: unexpected error: %v", err)
+	for _, notes := range []string{`null`, `""`} {
+		raw := `[{"id": "c1", "amount_decimal": "1", "tags": [], "notes": ` + notes + `}]`
+		if _, err := buildTransactionSplitPayload([]byte(raw)); err != nil {
+			t.Errorf("notes = %s: unexpected error: %v", notes, err)
+		}
 	}
 }
 

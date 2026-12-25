@@ -94,9 +94,11 @@ sure-cli transactions create --account-id <id> --name Rent --amount 900 \
 # Transaction splits (children must sum exactly to the parent; requires a Sure server with the split API)
 sure-cli transactions split show <tx_id>
 sure-cli transactions split create <tx_id> --splits '[{"amount":"60.00","name":"Groceries","category_id":"<id>"},{"amount":"40.00"}]' --apply
-# Edit a split: save it, edit amount_decimal/name/excluded (or add category_id/merchant_id/tag_ids), send it back.
-# update recreates every child, keeping category, merchant and tags; children carrying notes are refused, since those would be lost.
+# Update replaces every child and can overwrite changes made since you saved the file.
 sure-cli transactions split show <tx_id> > split.json
+# Edit amount_decimal, name or excluded. Add category_id, merchant_id or tag_ids to override copied values.
+# A child without a merchant inherits the parent's merchant, if any. The CLI rejects "merchant_id": null
+# because Sure cannot clear an inherited merchant. It also rejects child notes that Sure would discard.
 sure-cli transactions split update <tx_id> --splits-file split.json --apply
 sure-cli transactions split delete <tx_id> --apply
 
